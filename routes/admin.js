@@ -35,11 +35,7 @@ router.put("/approve/:id", async (req, res) => {
 // Edit user (name, email, role, approved)
 router.put("/edit/:id", auth, adminAuth, async (req, res) => {
   try {
-<<<<<<< HEAD
     const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation } = req.body;
-=======
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canActiveQuotation } = req.body;
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -68,18 +64,12 @@ router.put("/edit/:id", auth, adminAuth, async (req, res) => {
 
     if (viewAccess && ["none", "all-users", "subadmins"].includes(viewAccess)) user.viewAccess = viewAccess;
     if (typeof canEditSchedule !== "undefined") user.canEditSchedule = canEditSchedule;
-<<<<<<< HEAD
     if (typeof canCreateCrop !== "undefined") user.canCreateCrop = canCreateCrop;
     if (typeof canManageFarmers !== "undefined") user.canManageFarmers = canManageFarmers;
     if (typeof canSeeSchedule !== "undefined") user.canSeeSchedule = canSeeSchedule;
     if (typeof canRemoveSchedule !== "undefined") user.canRemoveSchedule = canRemoveSchedule;
     if (typeof canAccessQuotationCalendar !== "undefined") user.canAccessQuotationCalendar = canAccessQuotationCalendar;
     if (typeof canCreateQuotation !== "undefined") user.canCreateQuotation = canCreateQuotation;
-=======
-    if (typeof canSeeSchedule !== "undefined") user.canSeeSchedule = canSeeSchedule;
-    if (typeof canRemoveSchedule !== "undefined") user.canRemoveSchedule = canRemoveSchedule;
-    if (typeof canAccessQuotationCalendar !== "undefined") user.canAccessQuotationCalendar = canAccessQuotationCalendar;
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     if (typeof canActiveQuotation !== "undefined") user.canActiveQuotation = canActiveQuotation;
 
     await user.save();
@@ -128,11 +118,8 @@ router.put("/update-role/:id", auth, adminAuth, async (req, res) => {
 // GET ALL USERS WITH QUOTATION COUNT (admin only)
 router.get("/get-users", auth, adminAuth, async (req, res) => {
   try {
-<<<<<<< HEAD
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
     const pageSize = Math.min(Math.max(Number.parseInt(req.query.pageSize, 10) || 25, 1), 100);
-=======
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     const matchStage = {};
     if (req.user.role === "subadmin") {
       if (req.user.viewAccess === "subadmins") {
@@ -194,7 +181,6 @@ router.get("/get-users", auth, adminAuth, async (req, res) => {
       },
     );
 
-<<<<<<< HEAD
     pipeline.push({
       $facet: {
         metadata: [{ $count: "total" }],
@@ -213,11 +199,6 @@ router.get("/get-users", auth, adminAuth, async (req, res) => {
       total,
       totalPages: Math.ceil(total / pageSize),
     });
-=======
-    const users = await User.aggregate(pipeline);
-
-    return res.status(200).json({ success: true, users });
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: "Server error" });
@@ -233,11 +214,7 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-<<<<<<< HEAD
     const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation } = req.body;
-=======
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar,canActiveQuotation } = req.body;
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     // 🔎 Check email uniqueness
     const emailExists = await User.findOne({
@@ -268,18 +245,12 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       state,
       viewAccess,
       canEditSchedule,
-<<<<<<< HEAD
       canCreateCrop,
       canManageFarmers,
       canSeeSchedule,
       canRemoveSchedule,
       canAccessQuotationCalendar: req.body.canAccessQuotationCalendar ?? false,
       canCreateQuotation: canCreateQuotation ?? false,
-=======
-      canSeeSchedule,
-      canRemoveSchedule,
-      canAccessQuotationCalendar: req.body.canAccessQuotationCalendar ?? false,
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
       canActiveQuotation: req.body.canActiveQuotation ?? false,
     };
 

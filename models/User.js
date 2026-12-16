@@ -67,7 +67,6 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
-<<<<<<< HEAD
   canCreateCrop: {
     type: Boolean,
     default: false,
@@ -78,8 +77,6 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
-=======
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   canSeeSchedule: {
     type: Boolean,
     default: false,
@@ -95,14 +92,11 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
-<<<<<<< HEAD
   canCreateQuotation: {
     type: Boolean,
     default: false,
   },
 
-=======
->>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   /* -----------------------------------------
      STORE ALL QUOTATIONS CREATED BY THIS USER
   ------------------------------------------*/
