@@ -18,10 +18,13 @@ const quotationSchema = new mongoose.Schema(
       ref: "QuotationBill",
       default: null,
     },
+<<<<<<< HEAD
     quotationDate: {
       type: Date,
       default: Date.now,
     },
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     cropName: String,
     acres: Number,
     weeks: [
@@ -38,11 +41,14 @@ const quotationSchema = new mongoose.Schema(
         instructions: String,
         googleEventId: String,
         whatsappReminderSentAt: Date,
+<<<<<<< HEAD
         whatsappSentAt: Date,
         whatsappSentBy: {
           type: mongoose.Schema.Types.ObjectId,
           ref: "User",
         },
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
         products: [
           {
             name: String,
@@ -66,6 +72,7 @@ const quotationSchema = new mongoose.Schema(
       default: true,
     },
     farmerInfo: {
+<<<<<<< HEAD
       entityType: {
         type: String,
         enum: ["User", "Farmer"],
@@ -81,6 +88,18 @@ const quotationSchema = new mongoose.Schema(
       tahsil: { type: String, default: "" },
       district: { type: String, default: "" },
       state: { type: String, default: "" },
+=======
+      _id: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+      },
+      name: { type: String, required: true },
+      place: { type: String, required: true },
+      tahsil: { type: String, required: true },
+      district: { type: String, required: true },
+      state: { type: String, required: true },
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
       number: { type: String },
       email: { type: String },
     },
@@ -89,10 +108,13 @@ const quotationSchema = new mongoose.Schema(
 );
 
 quotationSchema.index({ createdAt: -1 });
+<<<<<<< HEAD
 quotationSchema.index({ quotationDate: -1 });
 quotationSchema.index({ cropName: 1 });
 quotationSchema.index({ "farmerInfo.name": 1 });
 quotationSchema.index({ "farmerInfo.place": 1 });
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 // Indexes to speed common queries: lookup by farmer and active-state queries
 quotationSchema.index({ "farmerInfo._id": 1 });
 quotationSchema.index({ isActive: 1, createdAt: -1 });

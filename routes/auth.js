@@ -146,12 +146,16 @@ router.put("/me", auth, async (req, res) => {
 // Get current authenticated user
 router.get("/me", auth, async (req, res) => {
   try {
+<<<<<<< HEAD
     // /me is used for session validation, not for loading a user's related
     // quotations/schedules. Excluding those arrays makes this response small
     // even for users with a large history.
     const user = await User.findById(req.user.id)
       .select("-password -googleRefreshToken -quotations -schedules")
       .lean();
+=======
+    const user = await User.findById(req.user.id).select("-password");
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     if (!user) return res.status(404).json({ message: "User not found" });
     res.status(200).json(user);
   } catch (err) {

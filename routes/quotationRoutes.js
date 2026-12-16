@@ -6,6 +6,7 @@ const { auth } = require("../middleware/auth");
 const mongoose = require("mongoose");
 
 const User = require("../models/User");
+<<<<<<< HEAD
 const Farmer = require("../models/Farmer");
 const roleAuth = require("../middleware/roleAuth");
 const { addQuotationEvents, deleteQuotationEvents } = require("../utils/googleCalendar");
@@ -28,11 +29,17 @@ const normalizeQuotationDate = (value) => {
   if (Number.isNaN(parsed.getTime())) return new Date();
   return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate(), 12, 0, 0, 0));
 };
+=======
+const roleAuth = require("../middleware/roleAuth");
+const { addQuotationEvents, deleteQuotationEvents } = require("../utils/googleCalendar");
+const { sendQuotationWhatsAppAlert } = require("../utils/whatsapp");
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
 router.post("/", auth, async (req, res) => {
   try {
     console.log(`[Quotation] 📝 Creating quotation for user...`);
 
+<<<<<<< HEAD
     if (req.user.role !== "admin" && !req.user.canCreateQuotation) {
       return res.status(403).json({
         message: "You do not have permission to create quotations",
@@ -92,11 +99,63 @@ router.post("/", auth, async (req, res) => {
     if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
       return res.status(400).json({ message: "A valid 10-digit farmer mobile number is required to generate a quotation" });
     }
+=======
+    const userId = req.body.farmerInfo._id;
+
+    // FIND USER
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    // APPROVAL CHECK
+
+    if (!user.approved) {
+      return res.status(403).json({
+        message: "Your account is pending admin approval",
+      });
+    }
+
+    // =========================
+    // AUTO INJECT USER DATA
+    // =========================
+
+    req.body.farmerInfo = {
+      _id: user._id,
+
+      // PRIORITY:
+      // 1. frontend data
+      // 2. db data
+
+      name: req.body.farmerInfo?.name || user.name || "",
+
+      email: req.body.farmerInfo?.email || user.email || "",
+
+      number: req.body.farmerInfo?.number || user.number || "",
+
+      place: req.body.farmerInfo?.place || user.place || "",
+
+      tahsil: req.body.farmerInfo?.tahsil || user.tahsil || "",
+
+      district: req.body.farmerInfo?.district || user.district || "",
+
+      state: req.body.farmerInfo?.state || user.state || "",
+
+      startDate: req.body.farmerInfo?.startDate || "",
+    };
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     // CREATE QUOTATION
     const quotationPayload = {
       ...req.body,
+<<<<<<< HEAD
       quotationDate: normalizeQuotationDate(req.body.quotationDate),
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
       createdBy: req.user?.id || req.body.createdBy || null,
     };
 
@@ -106,6 +165,7 @@ router.post("/", auth, async (req, res) => {
 
     // SAVE QUOTATION ID
 
+<<<<<<< HEAD
     if (farmerUser) {
       farmerUser.quotations.push(newQuotation._id);
       await farmerUser.save();
@@ -127,6 +187,32 @@ router.post("/", auth, async (req, res) => {
       } else if (farmerUser.isActive === false) {
         console.log(`[Quotation] ⚠️ Skipping calendar sync because user ${farmerUser._id} is inactive`);
       }
+=======
+    user.quotations.push(newQuotation._id);
+
+    await user.save();
+
+    // =========================
+    // GOOGLE CALENDAR
+    // =========================
+
+    console.log(`[Quotation] 👤 User: ${user._id}, Google Calendar Connected: ${user.googleCalendarConnected}`);
+
+    if (user.googleCalendarConnected && user.isActive !== false) {
+      console.log(`[Quotation] 📅 Syncing to Google Calendar...`);
+
+      try {
+        await addQuotationEvents(user, newQuotation);
+
+        console.log(`[Quotation] ✅ Calendar sync completed successfully`);
+      } catch (calendarError) {
+        console.error("[Quotation] ❌ Google Calendar sync failed:", calendarError.message);
+      }
+    } else if (!user.googleCalendarConnected) {
+      console.log(`[Quotation] ⚠️ User hasn't connected Google Calendar`);
+    } else if (user.isActive === false) {
+      console.log(`[Quotation] ⚠️ Skipping calendar sync because user ${user._id} is inactive`);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     }
 
     res.status(201).json(newQuotation);
@@ -155,6 +241,7 @@ router.get("/count/all", auth, roleAuth(["admin", "subadmin"]), async (req, res)
 // GET ALL QUOTATIONS (Admin / Subadmin)
 router.get("/all", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
   try {
+<<<<<<< HEAD
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
     const pageSize = Math.min(Math.max(Number.parseInt(req.query.pageSize, 10) || 50, 1), 100);
     const search = String(req.query.search || "").trim();
@@ -192,14 +279,60 @@ router.get("/all", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
               },
             },
           ],
+=======
+    // Return a lightweight summary for the master list using aggregation and projections
+    const pipeline = [
+      { $sort: { createdAt: -1 } },
+      // Join farmer basic info
+      {
+        $lookup: {
+          from: "users",
+          localField: "farmerInfo._id",
+          foreignField: "_id",
+          as: "farmer",
+        },
+      },
+      { $unwind: { path: "$farmer", preserveNullAndEmptyArrays: true } },
+      // Join creator basic info
+      {
+        $lookup: {
+          from: "users",
+          localField: "createdBy",
+          foreignField: "_id",
+          as: "creator",
+        },
+      },
+      { $unwind: { path: "$creator", preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          cropName: 1,
+          acres: 1,
+          createdAt: 1,
+          isActive: 1,
+          "farmerInfo._id": 1,
+          "farmerInfo.name": 1,
+          "farmerInfo.place": 1,
+          "farmerInfo.tahsil": 1,
+          "farmerInfo.district": 1,
+          "farmerInfo.state": 1,
+          "farmer": { name: "$farmer.name", email: "$farmer.email" },
+          "creator": { name: "$creator.name", email: "$creator.email", isActive: "$creator.isActive" },
+          weeksCount: { $size: { $ifNull: ["$weeks", []] } },
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
         },
       },
     ];
 
+<<<<<<< HEAD
     const [result] = await Quotation.aggregate(pipeline).allowDiskUse(false);
     const total = result?.metadata?.[0]?.total || 0;
 
     res.status(200).json({ quotations: result?.quotations || [], page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+=======
+    const quotations = await Quotation.aggregate(pipeline).allowDiskUse(false);
+
+    res.status(200).json({ quotations });
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Failed to fetch quotations" });
@@ -489,7 +622,10 @@ router.get("/calendar", auth, roleAuth(["admin", "subadmin"]), async (req, res) 
         $project: {
           cropName: 1,
           acres: 1,
+<<<<<<< HEAD
           quotationDate: 1,
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
           weeks: 1,
           createdAt: 1,
           isActive: 1,
@@ -531,6 +667,7 @@ router.get("/calendar", auth, roleAuth(["admin", "subadmin"]), async (req, res) 
   }
 });
 
+<<<<<<< HEAD
 router.get(
   "/reminders",
   auth,
@@ -759,6 +896,8 @@ router.get(
   }
 );
 
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 // Update quotation
 router.put("/:id/active", auth, async (req, res) => {
   try {
@@ -796,9 +935,12 @@ router.put("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
     if (Object.prototype.hasOwnProperty.call(req.body, "isActive")) {
       updatePayload.isActive = req.body.isActive === false ? false : Boolean(req.body.isActive);
     }
+<<<<<<< HEAD
     if (Object.prototype.hasOwnProperty.call(req.body, "quotationDate")) {
       updatePayload.quotationDate = normalizeQuotationDate(req.body.quotationDate);
     }
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     // Allow other fields if sent (name, acres, weeks, farmerInfo etc.)
     const allowedFields = ["cropName", "acres", "weeks", "farmerInfo", "quoBillId"];
@@ -806,6 +948,7 @@ router.put("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
       if (Object.prototype.hasOwnProperty.call(req.body, f)) updatePayload[f] = req.body[f];
     }
 
+<<<<<<< HEAD
     if (req.body.farmerInfo) {
       const mobileDigits = String(req.body.farmerInfo.number || "").replace(/\D/g, "");
       if (mobileDigits.length !== 10 && !(mobileDigits.startsWith("91") && mobileDigits.length === 12)) {
@@ -814,6 +957,10 @@ router.put("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
     }
 
     const updated = await Quotation.findByIdAndUpdate(req.params.id, { $set: updatePayload }, { new: true, runValidators: true });
+=======
+    const updated = await Quotation.findByIdAndUpdate(req.params.id, { $set: updatePayload }, { new: true, runValidators: true });
+console.log("updated ",updated);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     if (!updated) return res.status(404).json({ message: "Quotation not found" });
 
@@ -824,7 +971,11 @@ router.put("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
 
     res.status(200).json(populated);
   } catch (err) {
+<<<<<<< HEAD
     res.status(500).json({ error: "Failed to update quotation", details: err.message });
+=======
+    res.status(500).json({ error: "Failed to update quotation" });
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   }
 });
 
@@ -854,6 +1005,7 @@ router.post("/:id/whatsapp-alert", auth, roleAuth(["admin", "subadmin"]), async 
   // return res.status(200).json(result);
   try {
     const { buildWhatsappMessage, buildWhatsappFallbackUrl, normalizeWhatsAppNumber, getWeekSummary } = require("../utils/whatsapp");
+<<<<<<< HEAD
     const weekNumber = Number(req.body?.weekNumber);
     if (!Number.isFinite(weekNumber)) {
       return res.status(400).json({ message: "A valid week number is required" });
@@ -863,6 +1015,9 @@ router.post("/:id/whatsapp-alert", auth, roleAuth(["admin", "subadmin"]), async 
     if (!quotation) {
       return res.status(404).json({ message: "Quotation not found" });
     }
+=======
+    const quotation = await Quotation.findById(req.params.id);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     const rawNumber = quotation?.farmerInfo?.number;
     const whatsappNumber = normalizeWhatsAppNumber(rawNumber);
@@ -870,6 +1025,7 @@ router.post("/:id/whatsapp-alert", auth, roleAuth(["admin", "subadmin"]), async 
     if (!whatsappNumber) {
       return res.status(400).json({
         message: "Farmer mobile number is missing or invalid",
+<<<<<<< HEAD
       });
     }
 
@@ -893,14 +1049,24 @@ router.post("/:id/whatsapp-alert", auth, roleAuth(["admin", "subadmin"]), async 
     }
 
     const message = buildWhatsappMessage(lockedQuotation, weekNumber);
+=======
+        error: err.message,
+      });
+    }
+
+    const message = buildWhatsappMessage(quotation, req.body?.weekNumber);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
     const whatsappUrl = buildWhatsappFallbackUrl(whatsappNumber, message);
 
     return res.status(200).json({
       message: "WhatsApp link generated",
       mode: "preview",
+<<<<<<< HEAD
       weekNumber,
       sentAt,
       sentBy: req.user.id,
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
       whatsappNumber,
       whatsappUrl,
       previewMessage: message,
@@ -945,6 +1111,7 @@ router.post("/whatsapp-reminders/run", async (req, res) => {
 // ✅ FIRST: static routes
 router.get("/by-user", auth, async (req, res) => {
   try {
+<<<<<<< HEAD
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
     const pageSize = Math.min(Math.max(Number.parseInt(req.query.pageSize, 10) || 50, 1), 100);
     const [result] = await Quotation.aggregate([
@@ -958,6 +1125,15 @@ router.get("/by-user", auth, async (req, res) => {
     ]);
     const total = result?.metadata?.[0]?.total || 0;
     res.json({ quotations: result?.quotations || [], page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+=======
+    const user = await User.findById(req.user.id).populate("quotations");
+
+    if (!user) {
+      return res.json([]);
+    }
+
+    res.json(user.quotations);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   } catch (err) {
     res.status(500).json({ msg: "Server error", error: err.message });
   }

@@ -7,12 +7,15 @@ const Schedule = require("../models/Schedule");
 const router = express.Router();
 
 const Product = require("../models/Product");
+<<<<<<< HEAD
 const normalizeProductName = (name) => String(name || "")
   .normalize("NFKC")
   .trim()
   .toLocaleLowerCase()
   .replace(/\s*[-–—]\s*/g, "-")
   .replace(/\s+/g, " ");
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
 router.post("/:quotationId/:acres", async (req, res) => {
   try {
@@ -29,7 +32,11 @@ router.post("/:quotationId/:acres", async (req, res) => {
     if (quotation.quoBillId) {
       const existingBill = await QuotationBill.findById(quotation.quoBillId);
 
+<<<<<<< HEAD
       if (existingBill && Number(existingBill.acres) === Number(acres)) {
+=======
+      if (existingBill) {
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
         return res.status(200).json({
           message: "Quotation bill already exists",
           bill: existingBill,
@@ -52,6 +59,7 @@ router.post("/:quotationId/:acres", async (req, res) => {
       return res.status(404).json({ message: "Schedule Bill not found" });
     }
 
+<<<<<<< HEAD
     // Load bottle sizes once, then match names consistently across saved data.
     const productsFromDB = await Product.find({}, { name: 1, bottlePerml: 1 });
 
@@ -63,20 +71,55 @@ router.post("/:quotationId/:acres", async (req, res) => {
 
     // 4. Process data
     const productStats = new Map();
+=======
+    // 1. Get all product names
+    const productNames = [];
+
+    scheduleData.weeks.forEach((week) => {
+      week.products.forEach((p) => {
+        if (!productNames.includes(p.name)) {
+          productNames.push(p.name);
+        }
+      });
+    });
+
+    // 2. Fetch all products in ONE query
+    const productsFromDB = await Product.find({
+      name: { $in: productNames },
+    });
+
+    // 3. Create map
+    const productMap = {};
+    productsFromDB.forEach((p) => {
+      productMap[p.name] = p;
+    });
+
+    // 4. Process data
+    const productStats = {};
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
     scheduleData.weeks.forEach((week) => {
       week.products.forEach((product) => {
         const { name, quantity } = product;
+<<<<<<< HEAD
         const productKey = normalizeProductName(name);
 
         const bottlePerml = productMap.get(productKey)?.bottlePerml || 0;
 
         if (!productStats.has(productKey)) {
           productStats.set(productKey, {
+=======
+
+        const bottlePerml = productMap[name]?.bottlePerml || 0;
+
+        if (!productStats[name]) {
+          productStats[name] = {
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
             times: 0,
             totalMl: 0,
             ltrKg: 0,
             bottlePerml,
+<<<<<<< HEAD
           });
         }
 
@@ -86,16 +129,31 @@ router.post("/:quotationId/:acres", async (req, res) => {
         const matchMl = quantity?.match(/([\d.]+)\s*ml\/g/i);
         if (matchMl) {
           stats.totalMl += parseFloat(matchMl[1]);
+=======
+          };
+        }
+
+        productStats[name].times += 1;
+
+        const matchMl = quantity?.match(/([\d.]+)\s*ml\/g/i);
+        if (matchMl) {
+          productStats[name].totalMl += parseFloat(matchMl[1]);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
         }
 
         const matchLtr = quantity?.match(/([\d.]+)\s*(ltr|l)\/kg/i);
         if (matchLtr) {
+<<<<<<< HEAD
           stats.ltrKg += parseFloat(matchLtr[1]);
+=======
+          productStats[name].ltrKg += parseFloat(matchLtr[1]);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
         }
       });
     });
 
     const multipliedItems = scheduleBill.items.map((item) => {
+<<<<<<< HEAD
       const productKey = normalizeProductName(item.name);
       const currentScheduleStats = productStats.get(productKey);
       const stats = currentScheduleStats || {
@@ -104,6 +162,13 @@ router.post("/:quotationId/:acres", async (req, res) => {
         ltrKg: Number(item.ltrKg) || 0,
         bottlePerml: productMap.get(productKey)?.bottlePerml || 0,
       };
+=======
+      const stats = productStats[item.name];
+
+      if (!stats) {
+        throw new Error(`Missing product stats for ${item.name}`);
+      }
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 
       return {
         name: item.name,

@@ -50,6 +50,9 @@ const scheduleSchema = new mongoose.Schema({
   },
 });
 
+<<<<<<< HEAD
 scheduleSchema.index({ cropId: 1 });
 
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 module.exports = mongoose.model("Schedule", scheduleSchema);

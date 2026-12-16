@@ -6,13 +6,20 @@ const Quotation = require("../models/Quotation");
 const { auth } = require("../middleware/auth");
 
 const canEditCrop = (user) => user?.role === "admin" || user?.canEditSchedule;
+<<<<<<< HEAD
 const canCreateCrop = (user) => user?.role === "admin" || user?.canCreateCrop;
+=======
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
 const canRemoveCrop = (user) => user?.role === "admin" || user?.canRemoveSchedule;
 
 // POST - Add new crop
 router.post("/add", auth, async (req, res) => {
   try {
+<<<<<<< HEAD
     if (!canCreateCrop(req.user)) {
+=======
+    if (!canEditCrop(req.user)) {
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
       return res.status(403).json({ message: "Access denied" });
     }
 
@@ -60,6 +67,7 @@ router.get("/with-bill-status", async (req, res) => {
 
 router.get("/", async (req, res) => {
   try {
+<<<<<<< HEAD
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
     const pageSize = Math.min(Math.max(Number.parseInt(req.query.pageSize, 10) || 25, 1), 100);
     const search = String(req.query.search || "").trim();
@@ -100,6 +108,24 @@ router.get("/", async (req, res) => {
     ]);
     const total = result?.metadata?.[0]?.total || 0;
     res.status(200).json({ crops: result?.crops || [], page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+=======
+    const crops = await Crop.find();
+
+    const cropsWithBillStatus = await Promise.all(
+      crops.map(async (crop) => {
+        const schedule = await Schedule.findOne({ cropId: crop._id });
+
+        return {
+          ...crop.toObject(),
+          scheduleId: schedule ? schedule._id : null,
+          hasBill: schedule?.scheduleBillId ? true : false,
+          approved: schedule?.approved ? schedule?.approved : false,
+        };
+      }),
+    );
+
+    res.status(200).json(cropsWithBillStatus);
+>>>>>>> 472a94e506dcfbdf7353af9188ad86e976837f22
   } catch (error) {
     console.error("Error fetching crops:", error);
     res.status(500).json({ error: "Error fetching crops" });
