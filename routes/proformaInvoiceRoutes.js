@@ -4,12 +4,35 @@ const ProformaInvoice = require("../models/ProformaInvoice");
 const Quotation = require("../models/Quotation");
 const QuotationBill = require("../models/QuotationBill");
 const Farmer = require("../models/Farmer");
+const InvoiceCounter = require("../models/InvoiceCounter");
 const { auth } = require("../middleware/auth");
 
 const router = express.Router();
 const isStaff = (user) => user.role === "admin" || user.role === "subadmin";
 const canCreateProforma = (user) => user.role === "admin" || (user.role === "subadmin" && user.canCreateQuotation);
+const canViewProformaInvoices = (user) => user.role === "admin" || (user.role === "subadmin" && (user.canViewProformaInvoices || user.canCreateQuotation));
+const proformaProductCategory = "पर्णनेत्र आयुर्वेदिक एग्रो इनपुट्स";
 const roundCurrency = (amount) => Math.round((amount + Number.EPSILON) * 100) / 100;
+const invoicePart = (value, fallback) => String(value || fallback)
+  .trim()
+  .replace(/[^a-z0-9]+/gi, "-")
+  .replace(/^-+|-+$/g, "")
+  .toUpperCase() || fallback;
+
+const createInvoiceNumber = async ({ farmerId, farmerName }) => {
+  const farmerKey = String(farmerId || farmerName || "farmer").trim().toLowerCase();
+  const date = new Date();
+  const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const counter = await InvoiceCounter.findOneAndUpdate(
+    { key: `${farmerKey}:${dateKey}` },
+    { $inc: { sequence: 1 } },
+    { new: true, upsert: true, setDefaultsOnInsert: true },
+  );
+  const farmerInitial = invoicePart(String(farmerName || "F").charAt(0), "F").charAt(0);
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+ return `${farmerInitial}-${day}/${month}/${String(counter.sequence).padStart(2, "0")}`;
+};
 
 router.get("/farmer/:farmerId/quotations", auth, async (req, res) => {
   try {
@@ -31,7 +54,7 @@ router.post("/combined", auth, async (req, res) => {
     if (!canCreateProforma(req.user)) return res.status(403).json({ message: "Quotation access required" });
     const { farmerId, quotationIds, plots: requestedPlots, invoiceDate, balancePaymentDate, paymentPlace, paymentIntervalDays, installmentCount } = req.body;
     const discountPercent = Number(req.body.discountPercent);
-    const gstPercent = Number(req.body.gstPercent);
+    const gstPercent = 5;
     const advancePercent = Number(req.body.advancePercent);
     const intervalDays = Number(paymentIntervalDays);
     const installmentsRequested = Number(installmentCount);
@@ -85,19 +108,22 @@ router.post("/combined", auth, async (req, res) => {
         return res.status(409).json({ message: `Refresh the quotation bill for ${quotation.cropName || "a selected plot"} and try again` });
       }
       quotationBillIds.push(bill._id);
-      const items = (bill.items || []).map((item) => {
+      const items = (bill.items || []).filter((item) => item.category === proformaProductCategory).map((item) => {
         const bottlePerml = Number(item.bottlePerml) || 0;
         const totalMl = Number(item.totalMl) || 0;
         const ltrKg = Number(item.ltrKg) || 0;
-        const bottles = bottlePerml > 0 ? Math.ceil(totalMl / bottlePerml) : totalMl;
+        const isBottleProduct = bottlePerml > 0;
+        const bottles = isBottleProduct ? Math.ceil(totalMl / bottlePerml) : 0;
         return {
           name: item.name || "Product",
-          quantity: roundCurrency(bottles || ltrKg),
-          billedQuantity: roundCurrency(bottles || ltrKg),
+          quantity: roundCurrency(isBottleProduct ? bottles : ltrKg),
+          billedQuantity: roundCurrency(isBottleProduct ? bottles : ltrKg),
           demoQuantity: 0,
-          unit: bottles ? "bottles" : "L / Kg",
+          unit: isBottleProduct ? "bottles" : "L / Kg",
           rate: Number(item.rate) || 0,
-          totalAmount: roundCurrency(Number(item.totalAmt) || 0),
+          totalAmount: roundCurrency(isBottleProduct ? bottles * bottlePerml * (Number(item.rate) || 0) : Number(item.totalAmt) || 0),
+          requiredQuantityMl: totalMl,
+          bottlePerml,
         };
       });
       const estimatedYieldMt = yieldUnit === "quintal" ? yieldQuantity / 10 : yieldQuantity;
@@ -113,6 +139,10 @@ router.post("/combined", auth, async (req, res) => {
       });
     }
 
+    if (!plots.some((plot) => plot.items.length > 0)) {
+      return res.status(400).json({ message: "Selected quotations do not contain products in the required category" });
+    }
+
     const productSummaryByKey = new Map();
     for (const plot of plots) {
       for (const item of plot.items) {
@@ -121,12 +151,15 @@ router.post("/combined", auth, async (req, res) => {
           name: item.name,
           rate: item.rate,
           unit: item.unit,
+          requiredQuantityMl: 0,
+          bottlePerml: item.bottlePerml,
           requiredBottles: 0,
           demoMaterial: 0,
           billedBottles: 0,
           totalAmount: 0,
         };
         if (item.unit === "bottles") product.requiredBottles += item.quantity;
+        if (item.unit === "bottles") product.requiredQuantityMl += item.requiredQuantityMl || 0;
         product.totalAmount += item.totalAmount;
         productSummaryByKey.set(key, product);
       }
@@ -157,7 +190,7 @@ router.post("/combined", auth, async (req, res) => {
           const demoForPlot = Math.min(item.quantity, remainingDemo);
           item.demoQuantity = demoForPlot;
           item.billedQuantity = item.quantity - demoForPlot;
-          item.totalAmount = roundCurrency(Math.max(0, item.totalAmount - demoForPlot * item.rate));
+          item.totalAmount = roundCurrency(Math.max(0, item.totalAmount - demoForPlot * item.bottlePerml * item.rate));
           remainingDemo -= demoForPlot;
         }
       }
@@ -167,10 +200,10 @@ router.post("/combined", auth, async (req, res) => {
       if (!demoByKey.has(key)) {
         product.billedBottles = product.requiredBottles;
       }
-      product.totalAmount = roundCurrency(product.totalAmount - product.demoMaterial * product.rate);
-      product.requiredBottles = roundCurrency(product.requiredBottles);
+      product.totalAmount = roundCurrency(product.totalAmount - product.demoMaterial * product.bottlePerml * product.rate);
+      product.requiredBottles = Math.ceil(product.requiredBottles);
       product.demoMaterial = roundCurrency(product.demoMaterial);
-      product.billedBottles = roundCurrency(product.billedBottles);
+      product.billedBottles = Math.max(0, Math.floor(product.billedBottles));
     }
 
     const acres = plots.reduce((sum, plot) => sum + plot.acres, 0);
@@ -196,6 +229,7 @@ router.post("/combined", auth, async (req, res) => {
     });
 
     const invoice = await ProformaInvoice.create({
+      invoiceNumber: await createInvoiceNumber({ farmerId: farmer._id, farmerName: farmer.name }),
       quotationId: quotations[0]._id,
       quotationBillId: quotationBillIds[0],
       quotationIds: quotations.map((quotation) => quotation._id),
@@ -232,6 +266,7 @@ router.post("/combined", auth, async (req, res) => {
         email: farmer.email,
         aadhaarCardNumber: farmer.aadhaarCardNumber,
         additionalContactNumber: farmer.additionalContactNumber,
+        additionalContactName: farmer.additionalContactName,
         additionalContactRelation: farmer.additionalContactRelation,
         pincode: farmer.pincode,
         panNumber: farmer.panNumber,
@@ -266,7 +301,7 @@ router.post("/", auth, async (req, res) => {
       paymentPlace,
       plotName = "",
       discountPercent,
-      gstPercent,
+      gstPercent: _gstPercent,
       advancePercent,
       perMetricTonneCost,
       estimatedYield = 0,
@@ -277,6 +312,7 @@ router.post("/", auth, async (req, res) => {
       return res.status(400).json({ message: "A valid quotation and quotation bill are required" });
     }
 
+    const gstPercent = 5;
     const numericFields = { discountPercent, gstPercent, advancePercent, perMetricTonneCost, estimatedYield, perAcreCost };
     for (const [field, value] of Object.entries(numericFields)) {
       if (!Number.isFinite(Number(value)) || Number(value) < 0 || (["discountPercent", "gstPercent", "advancePercent"].includes(field) && Number(value) > 100)) {
@@ -319,6 +355,7 @@ router.post("/", auth, async (req, res) => {
     const roundCurrency = (amount) => Math.round((amount + Number.EPSILON) * 100) / 100;
 
     const invoice = await ProformaInvoice.create({
+      invoiceNumber: await createInvoiceNumber({ farmerId: quotation.farmerInfo?._id, farmerName: quotation.farmerInfo?.name }),
       quotationId: quotation._id,
       quotationBillId: quotationBill._id,
       cropName: quotation.cropName || quotationBill.cropName || "",
@@ -363,7 +400,7 @@ router.post("/", auth, async (req, res) => {
 
 router.get("/combined/list", auth, async (req, res) => {
   try {
-    if (!canCreateProforma(req.user)) return res.status(403).json({ message: "Quotation access required" });
+    if (!canViewProformaInvoices(req.user)) return res.status(403).json({ message: "Proforma invoice viewing permission required" });
 
     const page = Math.max(Number(req.query.page) || 1, 1);
     const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
@@ -413,6 +450,10 @@ router.get("/:id", auth, async (req, res) => {
 
     const invoice = await ProformaInvoice.findById(req.params.id);
     if (!invoice) return res.status(404).json({ message: "Proforma invoice not found" });
+
+    if (isStaff(req.user) && !canViewProformaInvoices(req.user)) {
+      return res.status(403).json({ message: "Proforma invoice viewing permission required" });
+    }
 
     if (!isStaff(req.user) && String(invoice.farmerInfo?._id) !== String(req.user?.id || req.user?._id || "")) {
       return res.status(403).json({ message: "You are not allowed to view this invoice" });

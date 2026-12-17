@@ -23,6 +23,14 @@ router.post("/:quotationId/:acres", async (req, res) => {
       return res.status(404).json({ message: "Quotation not found" });
     }
 
+    // Product category is maintained in Product Master. Copy it to bill items
+    // so later consumers can filter by category reliably.
+    const productsFromDB = await Product.find({}, { name: 1, bottlePerml: 1, category: 1 });
+    const productMap = new Map();
+    productsFromDB.forEach((p) => {
+      productMap.set(normalizeProductName(p.name), p);
+    });
+
     /* --------------------------------------------------
        ✅ 1. IF BILL ALREADY EXISTS → RETURN IT
     -------------------------------------------------- */
@@ -30,6 +38,14 @@ router.post("/:quotationId/:acres", async (req, res) => {
       const existingBill = await QuotationBill.findById(quotation.quoBillId);
 
       if (existingBill && Number(existingBill.acres) === Number(acres)) {
+        let categoryAdded = false;
+        existingBill.items.forEach((item) => {
+          if (!item.category) {
+            item.category = productMap.get(normalizeProductName(item.name))?.category || "";
+            categoryAdded = true;
+          }
+        });
+        if (categoryAdded) await existingBill.save();
         return res.status(200).json({
           message: "Quotation bill already exists",
           bill: existingBill,
@@ -52,16 +68,7 @@ router.post("/:quotationId/:acres", async (req, res) => {
       return res.status(404).json({ message: "Schedule Bill not found" });
     }
 
-    // Load bottle sizes once, then match names consistently across saved data.
-    const productsFromDB = await Product.find({}, { name: 1, bottlePerml: 1 });
-
-    // 3. Create map
-    const productMap = new Map();
-    productsFromDB.forEach((p) => {
-      productMap.set(normalizeProductName(p.name), p);
-    });
-
-    // 4. Process data
+    // Process data using the Product Master lookup.
     const productStats = new Map();
 
     scheduleData.weeks.forEach((week) => {
@@ -112,6 +119,7 @@ router.post("/:quotationId/:acres", async (req, res) => {
         ltrKg: stats.ltrKg * acres,
         rate: item.rate,
         totalAmt: item.totalAmt * acres,
+        category: productMap.get(normalizeProductName(item.name))?.category || "",
         bottlePerml: stats.bottlePerml,
       };
     });

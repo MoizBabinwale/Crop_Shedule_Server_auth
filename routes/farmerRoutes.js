@@ -13,7 +13,7 @@ const normalizePhone = (value) => {
   if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
   return digits;
 };
-const editableFields = ["name", "email", "village", "tahsil", "district", "state", "aadhaarCardNumber", "additionalContactNumber", "additionalContactRelation", "pincode", "panNumber"];
+const editableFields = ["name", "email", "village", "tahsil", "district", "state", "aadhaarCardNumber", "additionalContactNumber", "additionalContactName", "additionalContactRelation", "pincode", "panNumber"];
 
 router.use(auth);
 
@@ -54,6 +54,7 @@ router.get("/", async (req, res) => {
             { state: { $regex: search, $options: "i" } },
             { aadhaarCardNumber: { $regex: search, $options: "i" } },
             { additionalContactNumber: { $regex: search, $options: "i" } },
+            { additionalContactName: { $regex: search, $options: "i" } },
             { pincode: { $regex: search, $options: "i" } },
             { panNumber: { $regex: search, $options: "i" } },
           ],

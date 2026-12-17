@@ -11,6 +11,7 @@ const farmerSchema = new mongoose.Schema(
     state: { type: String, trim: true, default: "" },
     aadhaarCardNumber: { type: String, trim: true, default: "" },
     additionalContactNumber: { type: String, trim: true, default: "" },
+    additionalContactName: { type: String, trim: true, default: "" },
     additionalContactRelation: { type: String, trim: true, default: "" },
     pincode: { type: String, trim: true, default: "" },
     panNumber: { type: String, trim: true, uppercase: true, default: "" },

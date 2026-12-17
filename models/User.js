@@ -97,6 +97,16 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
+  canDeleteQuotation: {
+    type: Boolean,
+    default: false,
+  },
+
+  canViewProformaInvoices: {
+    type: Boolean,
+    default: false,
+  },
+
   /* -----------------------------------------
      STORE ALL QUOTATIONS CREATED BY THIS USER
   ------------------------------------------*/

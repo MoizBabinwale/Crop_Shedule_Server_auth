@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const ProformaInvoiceSchema = new mongoose.Schema(
   {
+    // Sparse keeps older invoices (created before invoice numbers were added) readable.
+    invoiceNumber: { type: String, required: true, unique: true, index: true, sparse: true },
     quotationId: { type: mongoose.Schema.Types.ObjectId, ref: "Quotation", default: null, index: true },
     quotationBillId: { type: mongoose.Schema.Types.ObjectId, ref: "QuotationBill", default: null },
     quotationIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Quotation" }],
@@ -36,6 +38,8 @@ const ProformaInvoiceSchema = new mongoose.Schema(
         name: String,
         rate: Number,
         unit: String,
+        requiredQuantityMl: Number,
+        bottlePerml: Number,
         requiredBottles: Number,
         demoMaterial: Number,
         billedBottles: Number,
@@ -77,6 +81,7 @@ const ProformaInvoiceSchema = new mongoose.Schema(
       email: String,
       aadhaarCardNumber: String,
       additionalContactNumber: String,
+      additionalContactName: String,
       additionalContactRelation: String,
       pincode: String,
       panNumber: String,

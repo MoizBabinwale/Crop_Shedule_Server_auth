@@ -160,11 +160,21 @@ router.get("/all", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
     const search = String(req.query.search || "").trim();
     const sortField = req.query.sortBy === "quotationDate" ? "quotationDate" : "createdAt";
     const sortDirection = req.query.sortOrder === "asc" ? 1 : -1;
+    const searchPattern = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matchingCreatorIds = search
+      ? await User.find({
+          $or: [
+            { name: { $regex: searchPattern, $options: "i" } },
+            { email: { $regex: searchPattern, $options: "i" } },
+          ],
+        }).distinct("_id")
+      : [];
     const match = search
       ? { $or: [
-          { cropName: { $regex: search, $options: "i" } },
-          { "farmerInfo.name": { $regex: search, $options: "i" } },
-          { "farmerInfo.place": { $regex: search, $options: "i" } },
+          { cropName: { $regex: searchPattern, $options: "i" } },
+          { "farmerInfo.name": { $regex: searchPattern, $options: "i" } },
+          { "farmerInfo.place": { $regex: searchPattern, $options: "i" } },
+          { createdBy: { $in: matchingCreatorIds } },
         ] }
       : {};
 
@@ -831,6 +841,10 @@ router.put("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
 // Delete quotation
 router.delete("/:id", auth, roleAuth(["admin", "subadmin"]), async (req, res) => {
   try {
+    if (req.user.role !== "admin" && !req.user.canDeleteQuotation) {
+      return res.status(403).json({ message: "You do not have permission to delete quotations" });
+    }
+
     await Quotation.findByIdAndDelete(req.params.id);
     res.status(200).json({ message: "Quotation deleted" });
   } catch (err) {

@@ -35,7 +35,7 @@ router.put("/approve/:id", async (req, res) => {
 // Edit user (name, email, role, approved)
 router.put("/edit/:id", auth, adminAuth, async (req, res) => {
   try {
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation } = req.body;
+    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -71,6 +71,8 @@ router.put("/edit/:id", auth, adminAuth, async (req, res) => {
     if (typeof canAccessQuotationCalendar !== "undefined") user.canAccessQuotationCalendar = canAccessQuotationCalendar;
     if (typeof canCreateQuotation !== "undefined") user.canCreateQuotation = canCreateQuotation;
     if (typeof canActiveQuotation !== "undefined") user.canActiveQuotation = canActiveQuotation;
+    if (typeof canDeleteQuotation !== "undefined") user.canDeleteQuotation = canDeleteQuotation;
+    if (typeof canViewProformaInvoices !== "undefined") user.canViewProformaInvoices = canViewProformaInvoices;
 
     await user.save();
     res.json({ message: "User updated" });
@@ -214,7 +216,7 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation } = req.body;
+    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
 
     // 🔎 Check email uniqueness
     const emailExists = await User.findOne({
@@ -252,6 +254,8 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       canAccessQuotationCalendar: req.body.canAccessQuotationCalendar ?? false,
       canCreateQuotation: canCreateQuotation ?? false,
       canActiveQuotation: req.body.canActiveQuotation ?? false,
+      canDeleteQuotation: canDeleteQuotation ?? false,
+      canViewProformaInvoices: canViewProformaInvoices ?? false,
     };
 
     if (typeof status !== "undefined") {

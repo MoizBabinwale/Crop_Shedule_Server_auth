@@ -47,6 +47,9 @@ const auth = async (req, res, next) => {
             canRemoveSchedule: user.canRemoveSchedule,
             canAccessQuotationCalendar: user.canAccessQuotationCalendar,
             canCreateQuotation: user.canCreateQuotation,
+            canActiveQuotation: user.canActiveQuotation,
+            canDeleteQuotation: user.canDeleteQuotation,
+            canViewProformaInvoices: user.canViewProformaInvoices,
         };
 
         next();
