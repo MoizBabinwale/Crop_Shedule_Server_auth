@@ -20,6 +20,10 @@ const scheduleSchema = new mongoose.Schema({
 
       products: [
         {
+          productId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Product",
+          },
           name: String,
           quantity: String,
           perLitreMix: String,

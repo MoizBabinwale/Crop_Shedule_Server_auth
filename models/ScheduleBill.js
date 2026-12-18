@@ -9,6 +9,10 @@ const ScheduleBillSchema = new mongoose.Schema(
     billDate: Date,
     items: [
       {
+        productId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+        },
         name: String,
         times: Number,
         totalMl: Number,
