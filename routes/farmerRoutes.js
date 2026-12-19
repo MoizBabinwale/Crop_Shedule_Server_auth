@@ -5,7 +5,9 @@ const User = require("../models/User");
 const { auth } = require("../middleware/auth");
 
 const router = express.Router();
-const canManageFarmers = (user) => user?.role === "admin" || (user?.role === "subadmin" && user?.canManageFarmers);
+const canCreateFarmerId = (user) => user?.role === "admin" || (user?.role === "subadmin" && user?.canCreateFarmerId);
+const canDeleteFarmerId = (user) => user?.role === "admin" || (user?.role === "subadmin" && user?.canDeleteFarmerId);
+const canViewFarmerMaster = (user) => user?.role === "admin" || (user?.role === "subadmin" && (user?.canCreateFarmerId || user?.canDeleteFarmerId));
 const canCreateQuotations = (user) => user?.role === "admin" || (user?.role === "subadmin" && user?.canCreateQuotation);
 const normalizePhone = (value) => {
   let digits = String(value || "").replace(/\D/g, "");
@@ -18,7 +20,7 @@ const editableFields = ["name", "email", "village", "tahsil", "district", "state
 router.use(auth);
 
 router.get("/quotation-options", async (req, res) => {
-  if (!canManageFarmers(req.user) && !canCreateQuotations(req.user)) {
+  if (!canViewFarmerMaster(req.user) && !canCreateQuotations(req.user)) {
     return res.status(403).json({ message: "Farmer selection access denied" });
   }
 
@@ -31,7 +33,7 @@ router.get("/quotation-options", async (req, res) => {
 });
 
 router.use((req, res, next) => {
-  if (!canManageFarmers(req.user)) {
+  if (!canViewFarmerMaster(req.user)) {
     return res.status(403).json({ message: "Farmer master access denied" });
   }
   next();
@@ -85,6 +87,10 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
+  if (!canCreateFarmerId(req.user)) {
+    return res.status(403).json({ message: "Farmer ID creation access denied" });
+  }
+
   try {
     const number = normalizePhone(req.body.number);
     if (!req.body.name?.trim() || number.length !== 10 || !/^\d{6}$/.test(String(req.body.pincode || ""))) {
@@ -109,6 +115,10 @@ router.post("/", async (req, res) => {
 });
 
 router.put("/:id", async (req, res) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Farmer ID editing access denied" });
+  }
+
   try {
     const number = normalizePhone(req.body.number);
     if (!req.body.name?.trim() || number.length !== 10 || !/^\d{6}$/.test(String(req.body.pincode || ""))) {
@@ -132,6 +142,10 @@ router.put("/:id", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
+  if (!canDeleteFarmerId(req.user)) {
+    return res.status(403).json({ message: "Farmer ID deletion access denied" });
+  }
+
   try {
     const farmer = await Farmer.findByIdAndDelete(req.params.id);
     if (!farmer) return res.status(404).json({ message: "Farmer not found" });

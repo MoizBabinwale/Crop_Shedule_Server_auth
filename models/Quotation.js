@@ -96,4 +96,5 @@ quotationSchema.index({ "farmerInfo.place": 1 });
 // Indexes to speed common queries: lookup by farmer and active-state queries
 quotationSchema.index({ "farmerInfo._id": 1 });
 quotationSchema.index({ isActive: 1, createdAt: -1 });
+quotationSchema.index({ isActive: 1, "weeks.date": 1, createdAt: -1 });
 module.exports = mongoose.model("Quotation", quotationSchema);

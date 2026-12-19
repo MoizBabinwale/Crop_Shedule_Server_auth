@@ -35,7 +35,7 @@ router.put("/approve/:id", async (req, res) => {
 // Edit user (name, email, role, approved)
 router.put("/edit/:id", auth, adminAuth, async (req, res) => {
   try {
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
+    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canCreateFarmerId, canDeleteFarmerId, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -65,7 +65,8 @@ router.put("/edit/:id", auth, adminAuth, async (req, res) => {
     if (viewAccess && ["none", "all-users", "subadmins"].includes(viewAccess)) user.viewAccess = viewAccess;
     if (typeof canEditSchedule !== "undefined") user.canEditSchedule = canEditSchedule;
     if (typeof canCreateCrop !== "undefined") user.canCreateCrop = canCreateCrop;
-    if (typeof canManageFarmers !== "undefined") user.canManageFarmers = canManageFarmers;
+    if (typeof canCreateFarmerId !== "undefined") user.canCreateFarmerId = canCreateFarmerId;
+    if (typeof canDeleteFarmerId !== "undefined") user.canDeleteFarmerId = canDeleteFarmerId;
     if (typeof canSeeSchedule !== "undefined") user.canSeeSchedule = canSeeSchedule;
     if (typeof canRemoveSchedule !== "undefined") user.canRemoveSchedule = canRemoveSchedule;
     if (typeof canAccessQuotationCalendar !== "undefined") user.canAccessQuotationCalendar = canAccessQuotationCalendar;
@@ -216,7 +217,7 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canManageFarmers, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
+    const { name, email, number, role, approved, isActive, status, place, tahsil, district, state, viewAccess, canEditSchedule, canCreateCrop, canCreateFarmerId, canDeleteFarmerId, canSeeSchedule, canRemoveSchedule, canAccessQuotationCalendar, canCreateQuotation, canActiveQuotation, canDeleteQuotation, canViewProformaInvoices } = req.body;
 
     // 🔎 Check email uniqueness
     const emailExists = await User.findOne({
@@ -248,7 +249,8 @@ router.put("/edit-user/:userId", auth, async (req, res) => {
       viewAccess,
       canEditSchedule,
       canCreateCrop,
-      canManageFarmers,
+      canCreateFarmerId,
+      canDeleteFarmerId,
       canSeeSchedule,
       canRemoveSchedule,
       canAccessQuotationCalendar: req.body.canAccessQuotationCalendar ?? false,

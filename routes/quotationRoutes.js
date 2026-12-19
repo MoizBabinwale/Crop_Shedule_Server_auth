@@ -382,7 +382,10 @@ router.get("/calendar", auth, roleAuth(["admin", "subadmin"]), async (req, res) 
       };
     }
 
-    const quotations = await Quotation.aggregate([
+    // The calendar only needs the quotation's embedded farmerInfo and the
+    // weeks in the requested month. Avoid the two per-quotation user lookups
+    // below; they add significant latency without contributing to this view.
+    const calendarQuotations = await Quotation.aggregate([
       {
         $match: match,
       },
@@ -391,9 +394,9 @@ router.get("/calendar", auth, roleAuth(["admin", "subadmin"]), async (req, res) 
         $project: {
           cropName: 1,
           acres: 1,
+          quotationDate: 1,
           createdAt: 1,
           isActive: 1,
-          createdBy: 1,
           farmerInfo: 1,
 
           weeks: {
@@ -421,115 +424,12 @@ router.get("/calendar", auth, roleAuth(["admin", "subadmin"]), async (req, res) 
         },
       },
 
-      {
-        $sort: {
-          createdAt: -1,
-        },
-      },
-
-      {
-        $lookup: {
-          from: "users",
-          let: {
-            farmerId: "$farmerInfo._id",
-          },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$_id", "$$farmerId"],
-                },
-              },
-            },
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                role: 1,
-                approved: 1,
-              },
-            },
-          ],
-          as: "farmer",
-        },
-      },
-
-      {
-        $unwind: {
-          path: "$farmer",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      {
-        $lookup: {
-          from: "users",
-          let: {
-            creatorId: "$createdBy",
-          },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$_id", "$$creatorId"],
-                },
-              },
-            },
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                number: 1,
-                role: 1,
-              },
-            },
-          ],
-          as: "creator",
-        },
-      },
-
-      {
-        $unwind: {
-          path: "$creator",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      {
-        $project: {
-          cropName: 1,
-          acres: 1,
-          quotationDate: 1,
-          weeks: 1,
-          createdAt: 1,
-          isActive: 1,
-
-          farmerInfo: {
-            _id: "$farmerInfo._id",
-            name: "$farmerInfo.name",
-            email: "$farmerInfo.email",
-            number: "$farmerInfo.number",
-            place: "$farmerInfo.place",
-            tahsil: "$farmerInfo.tahsil",
-            district: "$farmerInfo.district",
-            state: "$farmerInfo.state",
-            startDate: "$farmerInfo.startDate",
-          },
-
-          farmer: {
-            _id: "$farmer._id",
-            name: "$farmer.name",
-            email: "$farmer.email",
-          },
-
-          creator: 1,
-        },
-      },
+      { $sort: { createdAt: -1 } },
     ]).allowDiskUse(false);
 
     return res.status(200).json({
       success: true,
-      quotations,
+      quotations: calendarQuotations,
     });
   } catch (error) {
     console.error(error);

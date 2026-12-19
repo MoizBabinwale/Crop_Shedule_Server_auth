@@ -72,7 +72,12 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
-  canManageFarmers: {
+  canCreateFarmerId: {
+    type: Boolean,
+    default: false,
+  },
+
+  canDeleteFarmerId: {
     type: Boolean,
     default: false,
   },
